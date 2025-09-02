@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Gestión | Proceso M7-P4</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0d47a1; --secondary-color: #1976d2; --accent-color: #ff6f00;
+            --correct-color: #2e7d32; --incorrect-color: #c62828;
+            --risk-high: #ffebee; --risk-high-text: #c62828;
+            --risk-medium: #fff3e0; --risk-medium-text: #ef6c00;
+            --risk-low: #e8f5e9; --risk-low-text: #2e7d32;
+            --bg-light: #f4f7f9; --card-light: #ffffff; --text-light: #333; --border-light: #e0e0e0;
+            --bg-dark: #121212; --card-dark: #1e1e1e; --text-dark: #e0e0e0; --border-dark: #424242;
+            --bg-color: var(--bg-light); --card-color: var(--card-light); --text-color: var(--text-light); --border-color: var(--border-light);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+        body.dark-mode {
+            --bg-color: var(--bg-dark); --card-color: var(--card-dark); --text-color: var(--text-dark); --border-color: var(--border-dark);
+            --risk-high: #2c1d1f; --risk-medium: #30261c; --risk-low: #1c2b20;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; scroll-behavior: smooth; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; display: flex; }
+        .sidebar { width: 260px; background-color: var(--card-color); border-right: 1px solid var(--border-color); position: fixed; top: 0; left: 0; height: 100vh; display: flex; flex-direction: column; padding-top: 2rem; transition: all 0.3s; z-index: 1000; }
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 2rem 3rem; }
+        .content-section { display: none; animation: fadeIn 0.5s; }
+        .content-section.active { display: block; }
+
+        /* --- Sidebar & Nav --- */
+        .sidebar-header { text-align: center; padding: 0 1rem 1.5rem; border-bottom: 1px solid var(--border-color); }
+        .sidebar-header h2 { color: var(--primary-color); }
+        .sidebar-nav { flex-grow: 1; list-style: none; overflow-y: auto; padding: 1.5rem 0; }
+        .sidebar-nav a { display: flex; align-items: center; padding: 0.9rem 1.5rem; color: var(--text-color); text-decoration: none; font-weight: 600; transition: all 0.2s; border-left: 4px solid transparent; }
+        .sidebar-nav a.active, .sidebar-nav a:hover { background-color: var(--bg-color); color: var(--primary-color); }
+        .sidebar-nav a.active { border-left-color: var(--primary-color); }
+        .sidebar-nav a i { margin-right: 1rem; width: 20px; text-align: center; }
+        .theme-switcher { display: flex; align-items: center; justify-content: center; padding: 1.5rem 1rem; border-top: 1px solid var(--border-color); cursor: pointer; }
+
+        /* --- General Components --- */
+        .section-header { margin-bottom: 2rem; }
+        .section-header h1 { font-size: 2.5rem; color: var(--primary-color); }
+        .section-header p { font-size: 1.1rem; color: #6c757d; }
+        .card { background-color: var(--card-color); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow); border: 1px solid var(--border-color); margin-bottom: 1.5rem; }
+        .btn { display: inline-flex; align-items: center; gap: 0.5rem; background-color: var(--secondary-color); color: #fff; padding: 0.8rem 1.5rem; border-radius: 50px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; }
+        
+        /* --- Specific Section Styles --- */
+        .phva-grid, .dofa-grid, .stats-grid, .procedures-grid, .quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+        .phva-card { padding: 2rem; text-align: center; cursor: pointer; border-top: 5px solid; }
+        #plan-card { border-color: #42a5f5; } #do-card { border-color: #66bb6a; } #check-card { border-color: #ffca28; } #act-card { border-color: #ef5350; }
+        .dofa-card { padding: 1.5rem; }
+        .dofa-card h3 { border-bottom: 2px solid; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        #dofa-f { border-color: #66bb6a; } #dofa-o { border-color: #42a5f5; } #dofa-d { border-color: #ef5350; } #dofa-a { border-color: #ffca28; }
+        .indicator-card { text-align: center; }
+        .indicator-card .value { font-size: 2.5rem; font-weight: 700; color: var(--primary-color); }
+        .risk-table { width: 100%; border-collapse: collapse; }
+        .risk-table th, .risk-table td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        .risk-table tr[data-level="ALTO"] { background-color: var(--risk-high); }
+        .risk-table tr[data-level="ALTO"] td { color: var(--risk-high-text); }
+        .risk-table tr[data-level="MEDIO"] { background-color: var(--risk-medium); }
+        .risk-table tr[data-level="MEDIO"] td { color: var(--risk-medium-text); }
+        .risk-table tr[data-level="BAJO"] { background-color: var(--risk-low); }
+        .risk-table tr[data-level="BAJO"] td { color: var(--risk-low-text); }
+        .quick-link-card { cursor: pointer; }
+        .search-bar { width: 100%; padding: 1rem; font-size: 1rem; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--bg-color); color: var(--text-color); margin-bottom: 2rem; }
+        
+        /* --- Quiz Integrated Styles --- */
+        #quiz-screen { display: none; }
+        #progress-bar { width: 100%; height: 8px; background-color: var(--border-color); border-radius: 4px; margin: 1rem 0; }
+        #progress-bar-fill { height: 100%; width: 0%; background-color: var(--primary-color); border-radius: 4px; transition: width 0.4s ease; }
+        .answer-btn { display: block; width: 100%; background-color: var(--bg-color); border: 2px solid var(--border-color); padding: 15px; text-align: left; font-size: 1rem; border-radius: 10px; cursor: pointer; margin-bottom: 0.5rem; }
+        .answer-btn.correct { background-color: var(--correct-color); color: #fff; border-color: var(--correct-color); }
+        .answer-btn.incorrect { background-color: var(--incorrect-color); color: #fff; border-color: var(--incorrect-color); }
+        #explanation { display: none; margin-top: 1rem; padding: 1rem; border-radius: 10px; border-left: 5px solid; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.7); }
+        .modal-content { position: relative; background-color: var(--bg-color); margin: 5% auto; padding: 2rem 3rem; border-radius: 15px; width: 90%; max-width: 900px; animation: slideIn 0.4s; }
+        .close-button { color: #aaa; position: absolute; top: 1rem; right: 1.5rem; font-size: 2rem; cursor: pointer; }
+        .accordion-item { margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .accordion-header { background-color: var(--card-color); padding: 1rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .accordion-content { padding: 1rem; display: none; border-top: 1px solid var(--border-color); }
+        .timeline { position: relative; padding: 2rem 0; }
+        .timeline::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 3px; background-color: var(--border-color); }
+        .timeline-item { position: relative; margin-bottom: 2rem; padding-left: 60px; }
+        .timeline-step { position: absolute; left: 0; top: 0; width: 40px; height: 40px; background-color: var(--secondary-color); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; border: 3px solid var(--bg-color); }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar { left: -260px; } .main-content { margin-left: 0; width: 100%; padding: 1.5rem; }
+            body.sidebar-active .sidebar { left: 0; }
+            .menu-toggle { display: block !important; position: fixed; top: 1rem; left: 1rem; z-index: 1001; background: var(--card-color); border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 8px; }
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" id="menu-toggle" style="display: none;"><i class="fas fa-bars"></i></button>
+    <aside class="sidebar">
+        <div class="sidebar-header"><h2>Gestión M7-P4</h2></div>
+        <nav class="sidebar-nav" id="sidebar-nav">
+            <a href="#" class="nav-link active" data-target="home"><i class="fas fa-home"></i> Inicio</a>
+            <a href="#" class="nav-link" data-target="phva"><i class="fas fa-sitemap"></i> Visión General</a>
+            <a href="#" class="nav-link" data-target="procedures"><i class="fas fa-folder-open"></i> Procedimientos</a>
+            <a href="#" class="nav-link" data-target="planning"><i class="fas fa-bullseye"></i> Planeación Estratégica</a>
+            <a href="#" class="nav-link" data-target="control"><i class="fas fa-chart-line"></i> Control y Medición</a>
+            <a href="#" class="nav-link" data-target="docs"><i class="fas fa-archive"></i> Centro Documental</a>
+            <a href="#" class="nav-link" data-target="quiz"><i class="fas fa-question-circle"></i> Iniciar Quiz</a>
+        </nav>
+        <div class="theme-switcher" id="theme-switcher">
+            <span style="margin-right: 0.5rem;">Modo:</span>
+            <i id="theme-toggle" class="fas fa-sun"></i>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <section id="home" class="content-section active">
+            <div class="section-header"><h1>Dashboard de Gestión Integral</h1><p>El portal único para el Proceso M7-P4: Gestión del Centro de Competencias.</p></div>
+            <div class="card" style="text-align:center;"><h2>Bienvenido</h2><p>Esta plataforma centraliza toda la documentación, herramientas y métricas del proceso. Utilice el menú lateral para navegar.</p></div>
+            <div class="quick-links">
+                <div class="card quick-link-card" data-target="phva"><i class="fas fa-project-diagram"></i><h3>Visión del Proceso</h3></div>
+                <div class="card quick-link-card" data-target="procedures"><i class="fas fa-tasks"></i><h3>Ver Procedimientos</h3></div>
+                <div class="card quick-link-card" data-target="quiz"><i class="fas fa-graduation-cap"></i><h3>Evalúa tu Aprendizaje</h3></div>
+            </div>
+        </section>
+        <section id="phva" class="content-section">
+            <div class="section-header"><h1>Visión General del Proceso (PHVA)</h1><p>Haga clic en una fase para filtrar los procedimientos correspondientes en la sección "Procedimientos".</p></div>
+            <div class="phva-grid">
+                <div class="card phva-card" id="plan-card" data-phase="Planear"><h3>PLANEAR</h3></div>
+                <div class="card phva-card" id="do-card" data-phase="Hacer"><h3>HACER</h3></div>
+                <div class="card phva-card" id="check-card" data-phase="Verificar"><h3>VERIFICAR</h3></div>
+                <div class="card phva-card" id="act-card" data-phase="Actuar"><h3>ACTUAR</h3></div>
+            </div>
+        </section>
+        <section id="procedures" class="content-section">
+             <div class="section-header"><h1>Procedimientos Operativos</h1><p>Busque y explore los 11 procedimientos que definen nuestro trabajo diario.</p></div>
+            <input type="text" id="search-bar" class="search-bar" placeholder="🔍 Escriba para buscar (ej: 'proyecto', 'solicitud', 'proveedor')...">
+            <div id="procedures-grid" class="procedures-grid"></div>
+        </section>
+        <section id="planning" class="content-section">
+            <div class="section-header"><h1>Planeación Estratégica</h1><p>Análisis, objetivos y planes que guían el proceso.</p></div>
+            <div class="card"><h3>Análisis DOFA</h3><div id="dofa-grid" class="dofa-grid"></div></div>
+            <div class="card"><h3>Objetivos Estratégicos</h3><ul id="strategic-plan-list" style="list-style:none; padding-left:0;"></ul></div>
+        </section>
+        <section id="control" class="content-section">
+            <div class="section-header"><h1>Control y Medición</h1><p>Indicadores clave de desempeño y gestión de riesgos del proceso.</p></div>
+            <h3>Indicadores de Gestión</h3><div id="indicators-grid" class="stats-grid"></div>
+            <h3 style="margin-top:2rem;">Mapa de Riesgos</h3>
+            <div class="card" style="overflow-x:auto;"><table class="risk-table" id="risk-table"><thead><tr><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th><th>Nivel</th><th>Acción de Mitigación</th></tr></thead><tbody></tbody></table></div>
+        </section>
+        <section id="docs" class="content-section">
+            <div class="section-header"><h1>Centro Documental</h1><p>Acceso a formatos, normativas y matrices de soporte.</p></div>
+            <div id="docs-list" class="stats-grid"></div>
+        </section>
+        <section id="quiz" class="content-section">
+            <div class="section-header"><h1>Quiz Interactivo</h1></div>
+            <div id="quiz-container" class="card" style="text-align: center;">
+                <div id="quiz-start-screen">
+                    <h2>¿Está listo para el desafío?</h2><p>Valide su comprensión de los procedimientos clave del Proceso M7-P4.</p><button class="btn" id="start-quiz-btn"><i class="fas fa-play"></i> Iniciar Quiz</button>
+                </div>
+                <div id="quiz-screen" style="text-align: left; display: none;">
+                    <div id="progress-bar"><div id="progress-bar-fill"></div></div>
+                    <div style="display:flex; justify-content:space-between; font-weight:600;"><span id="question-counter"></span></div>
+                    <h3 id="question-text" style="margin:1rem 0;"></h3><ul id="answer-options" style="list-style:none; padding:0;"></ul>
+                    <div id="explanation" style="display:none; margin-top: 1rem; padding: 1rem; border-radius: 10px; border-left: 5px solid;"><h4 style="margin:0 0 0.5rem 0;">Explicación:</h4><p id="explanation-text"></p></div>
+                    <div style="text-align:right;"><button class="btn" id="next-quiz-btn" style="display:none;">Siguiente <i class="fas fa-arrow-right"></i></button></div>
+                </div>
+                <div id="quiz-score-screen" style="display: none;">
+                    <h2>¡Quiz Completado!</h2><p>Su puntuación final es:</p><h1 id="final-score" style="font-size: 3rem; margin: 1rem 0; color: var(--primary-color);"></h1><p id="score-message" style="font-weight: 600; font-size: 1.2rem;"></p><button class="btn" id="retry-quiz-btn"><i class="fas fa-redo"></i> Volver a Intentar</button>
+                </div>
+            </div>
+        </section>
+        <div id="procedure-modal" class="modal">
+            <div class="modal-content"><span class="close-button">×</span><h1 id="modal-title"></h1><p id="modal-code" style="color: #6c757d; font-weight: 600; margin-bottom: 1.5rem;"></p><div id="modal-accordion"></div><h2 style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 2rem;">Flujo de Actividades</h2><div id="modal-timeline" class="timeline"></div></div>
+        </div>
+        <audio id="correct-sound" src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU2LjM2LjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV6urq6urq6urq6urq6urq6urq6urq6urq////////////////////////////////8AAAAATGF2YzU2LjQxAP/zRMRAAAGsAAAAAAAAABQcFAV4cDoQBApgQAAAIBAVSBAABNDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ..."></audio>
+        <audio id="incorrect-sound" src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU2LjM2LjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV6urq6urq6urq6urq6urq6urq6urq6urq////////////////////////////////8AAAAATGF2YzU2LjQxAP/zRMRAAAGsAAAAAAAAABQcFAV4cDoQBApgQAAAIBAVSBAABNDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0ND.json//zRMRAACsAAAAAAAAAFAAFABkYDoRACpAMAiAAAHwFXEAAAYTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV-"></audio>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+    const processData = {
+        procedures: [
+            { id: "01", phase: "Planear", code: "PR-M7-P4-01", title: "Gestionar la Estrategia del Centro de Competencias", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Proporcionar una visión integral del DAHFP y su entorno tecnológico para establecer una arquitectura común.", alcance: "Inicia con el entendimiento del entorno y finaliza con la aprobación del plan estratégico.", filename: "PR-M7-P4-01 V01 GESTIONAR LA ESTRATEGIA DEL CENTRO DE COMPETENCIAS.docx", steps: ["Comprender entorno", "Evaluar capacidades", "Identificar FODA", "Definir objetivos", "Identificar brechas", "Crear hoja de ruta", "Obtener aprobación"] },
+            { id: "02", phase: "Hacer", code: "PR-M7-P4-02", title: "Gestionar los Programas y Proyectos del Centro de Competencias", responsable: "Director(a) DAHFP y Líder del Programa", objetivo: "Gestionar los proyectos de inversión de forma coordinada y alineada con la estrategia.", alcance: "Inicia con la gestión de proyectos y termina con su cierre.", filename: "PR-M7-P4-02 V01 GESTIONAR LOS PROGRAMAS Y PROYECTOS DEL CENTRO DE COMPETENCIAS.doc", steps: ["Desarrollar Acta de Constitución", "Crear Plan de Dirección", "Dirigir y Gestionar el Trabajo", "Monitorear y Controlar", "Control Integrado de Cambios", "Finalizar Proyecto", "Documentar Lecciones Aprendidas"] },
+            { id: "03", phase: "Planear", code: "PR-M7-P4-03", title: "Gestionar el Portafolio de Servicios del Centro de Competencias", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Establecer y mantener el portafolio de servicios para optimizar los procesos financieros.", alcance: "Desde la validación de recursos hasta la supervisión periódica.", filename: "PR-M7-P4-03 V01 GESTIONAR EL PORTAFOLIO DE SERVICIOS DEL CENTRO DE COMPETENCIAS.docx", steps: ["Validar alineación de servicios", "Revisar portafolio (sinergias, riesgo)", "Re-evaluar y priorizar", "Proporcionar vistas de rendimiento", "Generar informes ejecutivos", "Supervisar logro de objetivos"] },
+            { id: "04", phase: "Planear", code: "PR-M7-P4-04", title: "Gestionar la Definición de Requerimientos Funcionales", responsable: "Director(a) DAHFP y Líder del Programa", objetivo: "Identificar soluciones y analizar requerimientos antes de la adquisición o implementación.", alcance: "Desde identificar relaciones proceso-solución hasta la aprobación de requerimientos.", filename: "PR-M7-P4-04-V01 GESTIONAR LA DEFINICIÓN DE REQUERIMIENTOS FUNCIONALES.doc", steps: ["Identificar relaciones y actores", "Realizar entrevistas a usuarios", "Definir secuencia de actividades", "Abstraer información relevante", "Diagramar procesos", "Elaborar documento de especificación", "Aprobar documento final"] },
+            { id: "06", phase: "Hacer", code: "PR-M7-P4-06", title: "Gestionar los Servicios de Proveedores de Servicios Tecnológicos del DAHFP", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Gestionar los servicios de proveedores, incluyendo selección, contratos y supervisión.", alcance: "Desde la identificación de proveedores hasta la supervisión de su cumplimiento.", filename: "PR-M7-P4-06 V01 GESTIONAR LOS SERVICIOS DE PROVEEDORES DE SERVICIOS TECNOLÓGICOS DEL DAHFP.docx", steps: ["Identificar y categorizar proveedores", "Establecer criterios de evaluación", "Seleccionar proveedor", "Gestionar relaciones y contratos", "Gestionar riesgos de proveedores", "Revisar rendimiento periódicamente"] },
+            { id: "07", phase: "Hacer", code: "PR-M7-P4-07", title: "Gestionar la Operación de las Soluciones Financieras", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Gestionar el ciclo de vida de las soluciones tecnológicas.", alcance: "Desde la preparación de la solución, pasando por el mantenimiento, hasta su baja.", filename: "PR-M7-P4-07 V01 GESTIONAR LA OPERACIÓN DE LAS SOLUCIONES FINANCIERAS.doc", steps: ["Aprovisionar infraestructura", "Instalar y configurar", "Verificar funcionalidad (pruebas)", "Socializar y liberar solución", "Realizar mantenimiento", "Aplicar control de cambios", "Gestionar fin de ciclo de vida"] },
+            { id: "08", phase: "Hacer", code: "PR-M7-P4-08", title: "Gestionar las Solicitudes de Servicio del Centro de Competencias", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Proveer respuesta oportuna a peticiones de usuario e incidentes.", alcance: "Desde el registro de la solicitud hasta su solución y cierre.", filename: "PR-M7-P4-08 V01 GESTIONAR LAS SOLICITUDES DE SERVICIO DEL CENTRO DE COMPETENCIAS.doc", steps: ["Registrar solicitud", "Priorizar según ANS", "Asignar a responsable", "Investigar y diagnosticar", "Aplicar solución", "Verificar con usuario", "Cerrar solicitud"] },
+            { id: "09", phase: "Hacer", code: "PR-M7-P4-09", title: "Gestionar la Implementacion de Soluciones Tecnologicas Financieras", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Dirigir y coordinar la implementación de soluciones financieras.", alcance: "Desde el diseño de alto nivel hasta la salida en vivo.", filename: "PR-M7-P4-09 V01 GESTIONAR LA IMPLEMENTACION DE SOLUCIONES TECNOLOGICAS FINANCIERAS.doc", steps: ["Establecer diseño de alto nivel", "Involucrar a usuarios y especialistas", "Crear diseño detallado", "Diseñar interfaces y almacenamiento", "Crear y ejecutar plan de pruebas", "Registrar y resolver errores", "Documentar y salir en vivo"] },
+            { id: "10", phase: "Verificar", code: "PR-M7-P4-10", title: "Gestionar la Disponibilidad y la Capacidad", responsable: "Director(a) DAHFP y Líder del Programa", objetivo: "Equilibrar las necesidades de disponibilidad, rendimiento y capacidad.", alcance: "Desde la gestión de capacidad actual hasta el equilibrio de necesidades futuras.", filename: "PR-M7-P4-10 V01 GESTIONAR LA DISPONIBILIDAD Y LA CAPACIDAD.doc", steps: ["Evaluar rendimiento actual", "Supervisar utilización vs umbrales", "Identificar incidentes de capacidad", "Mapear dependencias de servicios", "Crear escenarios futuros", "Recolectar datos y generar informes"] },
+            { id: "11", phase: "Actuar", code: "PR-M7-P4-11", title: "Gestionar la Base de Conocimiento del Centro de Competencias", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Mantener la disponibilidad de conocimiento relevante y fiable.", alcance: "Desde la creación de una cultura de conocimiento hasta la retirada de información obsoleta.", filename: "PR-M7-P4-11 V01 GESTIONAR LA BASE DE CONOCIMIENTO DEL CENTRO DE COMPETENCIAS.docx", steps: ["Promover cultura de conocimiento", "Identificar fuentes y usuarios", "Clasificar y validar información", "Publicar y hacer accesible", "Medir uso y utilidad", "Retirar conocimiento obsoleto"] },
+            { id: "12", phase: "Hacer", code: "PR-M7-P4-12", title: "Gestionar las Rendiciones del DAHFP", responsable: "Director(a) DAHFP y Líder del Proceso", objetivo: "Elaborar los reportes de rendiciones a entidades de control.", alcance: "Desde revisar el cronograma de rendiciones hasta la rendición satisfactoria.", filename: "PR-M7-P4-12 V01 GESTIONAR LAS RENDICIONES DEL DAHFP.doc", steps: ["Revisar cronograma", "Generar informes financieros", "Analizar calidad de informes", "Transformar a formatos de control", "Preparar plantillas y generar archivos", "Cargar a plataforma de control", "Validar información cargada"] }
+        ],
+        quizQuestions: [
+             { question: "¿Qué procedimiento se encarga de definir el plan estratégico del Centro de Competencias (CCHFP)?", answers: [ { text: "PR-M7-P4-02: Gestionar Proyectos", correct: false }, { text: "PR-M7-P4-01: Gestionar la Estrategia", correct: true }, { text: "PR-M7-P4-03: Gestionar el Portafolio", correct: false }, { text: "PR-M7-P4-08: Gestionar Solicitudes", correct: false } ], explanation: "El PR-M7-P4-01 se enfoca en proporcionar una visión integral del DAHFP para establecer una arquitectura común y un plan estratégico." }, { question: "¿Cuál es el objetivo principal del procedimiento PR-M7-P4-08 'Gestionar las Solicitudes de Servicio'?", answers: [ { text: "Implementar nuevas soluciones tecnológicas", correct: false }, { text: "Evaluar a los proveedores de tecnología", correct: false }, { text: "Responder de forma oportuna a peticiones e incidentes de los usuarios", correct: true }, { text: "Gestionar el presupuesto de TI", correct: false } ], explanation: "Este procedimiento es el equivalente a la 'mesa de ayuda'. Su función es registrar, priorizar, resolver y cerrar las solicitudes y problemas reportados por los usuarios." }, { question: "El procedimiento para asegurar que los sistemas tengan suficientes recursos y estén siempre disponibles es:", answers: [ { text: "PR-M7-P4-07: Gestionar la Operación", correct: false }, { text: "PR-M7-P4-09: Gestionar la Implementación", correct: false }, { text: "PR-M7-P4-10: Gestionar la Disponibilidad y la Capacidad", correct: true }, { text: "PR-M7-P4-11: Gestionar la Base de Conocimiento", correct: false } ], explanation: "El PR-M7-P4-10 se dedica exclusivamente a equilibrar las necesidades actuales y futuras de rendimiento para garantizar que los servicios funcionen sin interrupciones." }, { question: "Cuando se debe presentar un informe a un ente de control como la Contraloría, ¿qué procedimiento se debe seguir?", answers: [ { text: "PR-M7-P4-12: Gestionar las Rendiciones del DAHFP", correct: true }, { text: "PR-M7-P4-01: Gestionar la Estrategia", correct: false }, { text: "PR-M7-P4-04: Gestionar Requerimientos", correct: false }, { text: "PR-M7-P4-02: Gestionar Proyectos", correct: false } ], explanation: "El PR-M7-P4-12 detalla específicamente los pasos para extraer, transformar y presentar la información financiera en los formatos exigidos por los entes de control." }, { question: "El 'Acta de Constitución del Proyecto' es el primer paso en el procedimiento:", answers: [ { text: "PR-M7-P4-09: Gestionar la Implementación", correct: false }, { text: "PR-M7-P4-02: Gestionar los Programas y Proyectos", correct: true }, { text: "PR-M7-P4-07: Gestionar la Operación", correct: false }, { text: "PR-M7-P4-03: Gestionar el Portafolio", correct: false } ], explanation: "Según el PR-M7-P4-02, el Acta de Constitución es el documento que autoriza formalmente el inicio de un proyecto, siguiendo la metodología PMI." }
+        ],
+        dofa: {
+            fortalezas: ["Equipo con experiencia", "Alineación con DAHFP", "Uso de metodologías estándar (PMI, Cobit)"],
+            oportunidades: ["Nuevas tecnologías emergentes", "Apoyo de la alta gerencia", "Capacitación y certificación del personal"],
+            debilidades: ["Dependencia de proveedores externos", "Resistencia al cambio en usuarios", "Infraestructura tecnológica con obsolescencia parcial"],
+            amenazas: ["Recortes presupuestales", "Ciberataques y brechas de seguridad", "Cambios normativos constantes"]
+        },
+        strategicPlan: [
+            "Optimizar la arquitectura tecnológica para soportar las estrategias de la Gobernación.",
+            "Mejorar la calidad y oportunidad de la información financiera mediante soluciones innovadoras.",
+            "Fortalecer la gestión de proyectos de TI para asegurar la entrega de valor.",
+            "Garantizar la continuidad y seguridad de los servicios tecnológicos financieros."
+        ],
+        indicators: [
+            { name: "Cumplimiento de Proyectos", value: "85%", goal: "90%", icon: "fas fa-check-circle" },
+            { name: "Satisfacción del Usuario", value: "92%", goal: "95%", icon: "fas fa-smile" },
+            { name: "Disponibilidad de Servicios Críticos", value: "99.8%", goal: "99.5%", icon: "fas fa-server" },
+            { name: "Resolución de Incidentes en ANS", value: "96%", goal: "95%", icon: "fas fa-headset" }
+        ],
+        risks: [
+            { risk: "Incumplimiento de proveedores", probability: "Media", impact: "Alto", level: "ALTO", mitigation: "Seguimiento contractual riguroso y evaluación periódica." },
+            { risk: "Fallas de seguridad en aplicaciones", probability: "Baja", impact: "Crítico", level: "ALTO", mitigation: "Análisis de vulnerabilidades y aplicación de parches de seguridad." },
+            { risk: "Baja adopción de nuevas tecnologías", probability: "Alta", impact: "Medio", level: "MEDIO", mitigation: "Planes de gestión del cambio y capacitación a usuarios." },
+            { risk: "Obsolescencia de infraestructura", probability: "Media", impact: "Medio", level: "MEDIO", mitigation: "Plan de actualización tecnológica progresiva." },
+            { risk: "Pérdida de información crítica", probability: "Baja", impact: "Alto", level: "BAJO", mitigation: "Políticas de backup y plan de recuperación de desastres (DRP)." }
+        ],
+        documents: [
+            { type: "Formato", name: "Solicitud de Servicio (FO-M7-P4-01)", icon: "fas fa-file-invoice", link: "#" },
+            { type: "Formato", name: "Acta de Constitución de Proyecto", icon: "fas fa-file-signature", link: "#" },
+            { type: "Normograma", name: "Matriz de Requisitos Legales y Normativos", icon: "fas fa-gavel", link: "#" },
+            { type: "Matriz", name: "Matriz de Comunicaciones", icon: "fas fa-comments", link: "#" },
+            { type: "Matriz", name: "Matriz de Partes Interesadas", icon: "fas fa-users", link: "#" },
+            { type: "Listado Maestro", name: "Índice de Documentos Controlados", icon: "fas fa-list-ol", link: "#" }
+        ]
+    };
+
+    const navLinks = document.querySelectorAll('.nav-link, .quick-link-card');
+    const contentSections = document.querySelectorAll('.content-section');
+    const proceduresGrid = document.getElementById('procedures-grid');
+    const searchBar = document.getElementById('search-bar');
+    const modal = document.getElementById('procedure-modal');
+    const themeSwitcher = document.getElementById('theme-switcher');
+    const menuToggle = document.getElementById('menu-toggle');
+    const phvaCards = document.querySelectorAll('.phva-card');
+    
+    function switchSection(targetId) {
+        contentSections.forEach(s => s.classList.remove('active'));
+        document.getElementById(targetId).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.dataset.target === targetId));
+        if (window.innerWidth <= 992) document.body.classList.remove('sidebar-active');
+    }
+
+    navLinks.forEach(link => link.addEventListener('click', e => { e.preventDefault(); switchSection(link.dataset.target); }));
+    menuToggle.addEventListener('click', () => document.body.classList.toggle('sidebar-active'));
+    
+    function renderProcedures(filter = '', phaseFilter = '') {
+        proceduresGrid.innerHTML = '';
+        let filtered = processData.procedures;
+        if (phaseFilter) {
+            filtered = filtered.filter(p => p.phase === phaseFilter);
+        }
+        if (filter) {
+            filtered = filtered.filter(p => 
+                p.title.toLowerCase().includes(filter.toLowerCase()) || 
+                p.code.toLowerCase().includes(filter.toLowerCase()) ||
+                p.objetivo.toLowerCase().includes(filter.toLowerCase())
+            );
+        }
+        
+        if (filtered.length === 0) {
+            proceduresGrid.innerHTML = '<p>No se encontraron procedimientos que coincidan con la búsqueda.</p>';
+            return;
+        }
+        
+        filtered.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'card procedure-card';
+            card.style.cursor = 'pointer';
+            card.dataset.id = p.id;
+            card.innerHTML = `<h4 style="color: var(--primary-color);">${p.code}</h4><h3>${p.title}</h3><p>${p.objetivo.substring(0,100)}...</p>`;
+            card.addEventListener('click', () => showProcedureModal(p.id));
+            proceduresGrid.appendChild(card);
+        });
+    }
+
+    searchBar.addEventListener('input', () => renderProcedures(searchBar.value));
+    phvaCards.forEach(card => card.addEventListener('click', () => {
+        renderProcedures('', card.dataset.phase);
+        switchSection('procedures');
+    }));
+
+    function showProcedureModal(id) {
+        const p = processData.procedures.find(proc => proc.id === id);
+        modal.querySelector('#modal-title').textContent = p.title;
+        modal.querySelector('#modal-code').textContent = p.code;
+        
+        const accordion = modal.querySelector('#modal-accordion');
+        accordion.innerHTML = `
+            <div class="accordion-item"><div class="accordion-header">🎯 Objetivo <i class="fas fa-chevron-down"></i></div><div class="accordion-content"><p>${p.objetivo}</p></div></div>
+            <div class="accordion-item"><div class="accordion-header">↔️ Alcance <i class="fas fa-chevron-down"></i></div><div class="accordion-content"><p>${p.alcance}</p></div></div>
+            <div class="accordion-item"><div class="accordion-header">👤 Responsable <i class="fas fa-chevron-down"></i></div><div class="accordion-content"><p>${p.responsable}</p></div></div>
+            <div class="accordion-item"><div class="accordion-header">📜 Descargar Documento Oficial <i class="fas fa-download"></i></div><div class="accordion-content"><a href="#" class="btn" download>Descargar ${p.filename}</a></div></div>
+        `;
+        accordion.querySelectorAll('.accordion-header').forEach(h => {
+            h.addEventListener('click', () => {
+                const content = h.nextElementSibling;
+                const icon = h.querySelector('i');
+                const isVisible = content.style.display === 'block';
+                content.style.display = isVisible ? 'none' : 'block';
+                icon.style.transform = isVisible ? 'rotate(-180deg)' : 'rotate(0deg)';
+                icon.style.transition = 'transform 0.3s ease';
+            });
+        });
+        
+        const timeline = modal.querySelector('#modal-timeline');
+        timeline.innerHTML = '';
+        p.steps.forEach((step, i) => {
+            const item = document.createElement('div');
+            item.className = 'timeline-item';
+            item.innerHTML = `<div class="timeline-step">${i + 1}</div><div class="timeline-content"><h4>${step}</h4></div>`;
+            timeline.appendChild(item);
+        });
+        
+        modal.style.display = 'block';
+    }
+    
+    modal.querySelector('.close-button').addEventListener('click', () => modal.style.display = 'none');
+    window.addEventListener('click', e => { if (e.target == modal) modal.style.display = 'none'; });
+
+    function setTheme(theme) {
+        document.body.classList.toggle('dark-mode', theme === 'dark');
+        document.getElementById('theme-toggle').className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        localStorage.setItem('theme', theme);
+    }
+    themeSwitcher.addEventListener('click', () => setTheme(localStorage.getItem('theme') === 'dark' ? 'light' : 'dark'));
+
+    function renderDofa() {
+        const grid = document.getElementById('dofa-grid');
+        grid.innerHTML = `
+            <div class="card dofa-card" id="dofa-f"><h3><i class="fas fa-thumbs-up"></i> Fortalezas</h3><ul>${processData.dofa.fortalezas.map(f => `<li>${f}</li>`).join('')}</ul></div>
+            <div class="card dofa-card" id="dofa-o"><h3><i class="fas fa-lightbulb"></i> Oportunidades</h3><ul>${processData.dofa.oportunidades.map(o => `<li>${o}</li>`).join('')}</ul></div>
+            <div class="card dofa-card" id="dofa-d"><h3><i class="fas fa-thumbs-down"></i> Debilidades</h3><ul>${processData.dofa.debilidades.map(d => `<li>${d}</li>`).join('')}</ul></div>
+            <div class="card dofa-card" id="dofa-a"><h3><i class="fas fa-exclamation-triangle"></i> Amenazas</h3><ul>${processData.dofa.amenazas.map(a => `<li>${a}</li>`).join('')}</ul></div>
+        `;
+    }
+
+    function renderStrategicPlan() {
+        const list = document.getElementById('strategic-plan-list');
+        list.innerHTML = processData.strategicPlan.map(o => `<li><i class="fas fa-flag-checkered" style="color:var(--accent-color); margin-right:0.5rem;"></i>${o}</li>`).join('');
+    }
+
+    function renderIndicators() {
+        const grid = document.getElementById('indicators-grid');
+        grid.innerHTML = processData.indicators.map(i => `
+            <div class="card indicator-card"><i class="${i.icon}" style="font-size: 2rem; color: var(--secondary-color);"></i><h4>${i.name}</h4><div class="value">${i.value}</div><p style="color:#6c757d">Meta: ${i.goal}</p></div>`).join('');
+    }
+    
+    function renderRisks() {
+        const tbody = document.getElementById('risk-table').querySelector('tbody');
+        tbody.innerHTML = processData.risks.map(r => `
+            <tr data-level="${r.level}"><td>${r.risk}</td><td>${r.probability}</td><td>${r.impact}</td><td><b>${r.level}</b></td><td>${r.mitigation}</td></tr>`).join('');
+    }
+
+    function renderDocs() {
+        const list = document.getElementById('docs-list');
+        list.innerHTML = processData.documents.map(d => `
+            <div class="card" style="display:flex; align-items:center; gap:1rem;"><i class="${d.icon}" style="font-size: 2rem; color: var(--primary-color);"></i>
+            <div><h4 style="margin:0;">${d.name}</h4><p style="margin:0; font-size:0.9rem; color:#6c757d;">${d.type}</p></div>
+            <a href="${d.link}" class="btn" style="margin-left:auto;" download><i class="fas fa-download"></i></a></div>`).join('');
+    }
+
+    const quizStartScreen = document.getElementById('quiz-start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const quizScoreScreen = document.getElementById('quiz-score-screen');
+    let currentQuestionIndex, score;
+
+    document.getElementById('start-quiz-btn').addEventListener('click', startQuiz);
+    document.getElementById('retry-quiz-btn').addEventListener('click', startQuiz);
+    document.getElementById('next-quiz-btn').addEventListener('click', () => {
+        currentQuestionIndex++;
+        (currentQuestionIndex < processData.quizQuestions.length) ? showQuizQuestion() : showQuizScore();
+    });
+
+    function startQuiz() {
+        currentQuestionIndex = 0; score = 0;
+        quizStartScreen.style.display = 'none'; quizScoreScreen.style.display = 'none'; quizScreen.style.display = 'block';
+        showQuizQuestion();
+    }
+
+    function showQuizQuestion() {
+        resetQuizState();
+        const q = processData.quizQuestions[currentQuestionIndex];
+        document.getElementById('question-counter').innerText = `Pregunta ${currentQuestionIndex + 1} de ${processData.quizQuestions.length}`;
+        document.getElementById('progress-bar-fill').style.width = `${((currentQuestionIndex) / processData.quizQuestions.length) * 100}%`;
+        document.getElementById('question-text').innerText = q.question;
+        
+        const optionsContainer = document.getElementById('answer-options');
+        q.answers.forEach(answer => {
+            const btn = document.createElement('button');
+            btn.innerText = answer.text;
+            btn.className = 'answer-btn';
+            if (answer.correct) btn.dataset.correct = true;
+            btn.addEventListener('click', selectQuizAnswer);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function resetQuizState() {
+        const explanation = document.getElementById('explanation');
+        explanation.style.display = 'none';
+        document.getElementById('next-quiz-btn').style.display = 'none';
+        document.getElementById('answer-options').innerHTML = '';
+    }
+
+    function selectQuizAnswer(e) {
+        const selectedBtn = e.target;
+        const isCorrect = selectedBtn.dataset.correct === 'true';
+        const explanation = document.getElementById('explanation');
+        
+        if (isCorrect) {
+            selectedBtn.classList.add('correct');
+            score++;
+            document.getElementById('correct-sound').play().catch(err => console.error("Audio play failed:", err));
+            explanation.style.borderColor = 'var(--correct-color)';
+        } else {
+            selectedBtn.classList.add('incorrect');
+            document.getElementById('incorrect-sound').play().catch(err => console.error("Audio play failed:", err));
+            explanation.style.borderColor = 'var(--incorrect-color)';
+        }
+        
+        Array.from(document.getElementById('answer-options').children).forEach(btn => {
+            if (btn.dataset.correct) btn.classList.add('correct');
+            btn.disabled = true;
+        });
+
+        document.getElementById('explanation-text').innerText = processData.quizQuestions[currentQuestionIndex].explanation;
+        explanation.style.display = 'block';
+        document.getElementById('next-quiz-btn').style.display = 'inline-flex';
+    }
+
+    function showQuizScore() {
+        quizScreen.style.display = 'none';
+        quizScoreScreen.style.display = 'block';
+        document.getElementById('progress-bar-fill').style.width = '100%';
+        const scorePercent = Math.round((score / processData.quizQuestions.length) * 100);
+        document.getElementById('final-score').innerText = `${score} / ${processData.quizQuestions.length}`;
+        
+        let message = (scorePercent === 100) ? '¡Excelente! Es un experto en el proceso.' :
+                      (scorePercent >= 75) ? '¡Muy buen trabajo! Tiene un gran conocimiento.' :
+                      (scorePercent >= 50) ? '¡Buen intento! Siga repasando para dominarlo.' :
+                                             'No se desanime. ¡Vuelva a intentarlo para mejorar!';
+        document.getElementById('score-message').innerText = message;
+    }
+
+    setTheme(localStorage.getItem('theme') || 'light');
+    renderProcedures();
+    renderDofa();
+    renderStrategicPlan();
+    renderIndicators();
+    renderRisks();
+    renderDocs();
+});
+    </script>
+</body>
+</html>
